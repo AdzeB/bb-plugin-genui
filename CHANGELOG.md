@@ -4,32 +4,30 @@ What changed in each version of the Generative UI plugin for BB. Update an insta
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
-
-### Fixed
-- PullRequest() and the pull request column of Environments() work again on BB 0.49. BB moved pull request status out of its SDK (`environments.pullRequest`) into the built-in GitHub PR Status plugin, so both showed "t.environments.pullRequest is not a function"; they now read it from that plugin's `pullRequests` RPC, and still use the old SDK call on a BB that has it. A workspace that isn't a git repository now shows no pull request instead of that error ([#39](https://github.com/ComicBit/bb-plugin-genui/issues/39)).
-- Environments() reads the pull requests of the rows it shows together, in one call, and a pull request with a field genui can't show says which field instead of breaking the row.
-- A question stays open when BB, not you, adds a message after it. Subthread completion notices (`[bb system] @thread:… completed`), bb restart notices and messages from other agents (`[bb message from thread:…]`) enter the thread as user-role messages, so the choices above them were locked before you could answer. Only a message you send now closes them.
-- Gallery shows a picture you give it (a path or an https URL) whole, at its own shape, between 3:4 and 4:1. Before, every picture was cropped to a 4:3 box, so a wide screenshot showed only its middle third. Found photos (`query`) keep the 4:3 crop.
-- OptionCards shows each option's picture whole, at its own shape, and gives cards of wide pictures more room (up to 20rem). Before, every picture was cropped to 4:3, and the selection dot and the full-size button covered its corner. Both now sit in the title row, below the picture.
-- A top-to-bottom `Diagram` with subgraphs stays top to bottom. In a TB flowchart, Mermaid's dagre layout turns a subgraph that no edge leaves to left to right and puts such subgraphs side by side, so a diagram comparing two flows came out as one wide strip with text too small to read. Top-to-bottom flowcharts are now drawn with Mermaid's `flowchart.inheritDir`, so their subgraphs follow the flowchart's direction unless they set their own. Diagrams that bring their own front matter or init directive are unchanged.
-### Added
-- Code, Snippet, Diff, the diffs in Changes, the file excerpts in Findings, StackTrace, Coverage, Acceptance and Provenance, and the Source panel under each block have a **Wrap lines** button, like BB's own file and diff viewers. Long lines scroll until it is turned on; the choice applies to every block at once and is remembered, like BB's diff panel.
-### Added
-- "Keep unanswered actions available", off by default, keeps unanswered controls available at normal opacity after later messages. Recorded submissions still close their controls. With this option enabled, older composers must expose a submission callback or an observable submitting draft clear to confirm answers; unrelated messages are not treated as submission receipts.
 ## [0.3.3] - 2026-12-07
 
+Fork release bundling 12 upstream PRs (`#40`, `#42`, `#48`, `#36`, `#17`, `#43`, `#32`, `#45`, `#22`, `#25` commit `6529337`, `#37`, `#50`).
+
+### Added
+- Code, Snippet, Diff, the diffs in Changes, the file excerpts in Findings, StackTrace, Coverage, Acceptance and Provenance, and the Source panel under each block have a **Wrap lines** button, like BB's own file and diff viewers. Long lines scroll until it is turned on; the choice applies to every block at once and is remembered, like BB's diff panel ([#36](https://github.com/ComicBit/bb-plugin-genui/pull/36)).
+- **⌘-click to send.** ⌘-click (Ctrl-click off macOS) on a pick in a reply puts it in your message and sends the whole message at once, while a plain click keeps staging ([#17](https://github.com/ComicBit/bb-plugin-genui/pull/17)).
+- **Automatic UI instructions** setting (default on) with a bundled `/ui` skill when turned off, letting you opt out of automatic ~15 KB instruction injection per session ([#45](https://github.com/ComicBit/bb-plugin-genui/pull/45)).
+- **Keep unanswered actions available** setting (default off) keeps unanswered controls available at normal opacity after later messages while recorded submissions still close their controls ([#37](https://github.com/ComicBit/bb-plugin-genui/pull/37)).
+- `FollowUps` supports selecting multiple prompts at once, staging them one per line ([#32](https://github.com/ComicBit/bb-plugin-genui/pull/32)).
+
 ### Fixed
-- Agent instruction sections no longer start with markdown `#` headings. Cursor ACP was copying the first H1 (`Inline UI Reference`) into every new thread title; labels are plain text so session titles follow the user's task again.
+- `PullRequest()` and `Environments()` read pull requests from `bb--github-pr-status`'s `pullRequests` RPC (batched up to 200 environments in 5 ms, with per-row validation and fallback on older BB), fixing BB 0.49+ ([#40](https://github.com/ComicBit/bb-plugin-genui/pull/40)).
+- Unanswered questions stay open after BB-injected `[bb system]` and `[bb message from thread:…]` messages ([#42](https://github.com/ComicBit/bb-plugin-genui/pull/42)).
+- `Gallery` and `OptionCards` show user-supplied pictures whole at their own aspect ratio (3:4 to 4:1) instead of cropping to 4:3, and move `OptionCards` controls below the image ([#48](https://github.com/ComicBit/bb-plugin-genui/pull/48)).
+- Top-to-bottom Mermaid `Diagram` subgraphs inherit TB direction via `flowchart.inheritDir` instead of rendering as wide horizontal strips ([#43](https://github.com/ComicBit/bb-plugin-genui/pull/43)).
+- Unknown backslash escapes in ```` ```ui ```` / ```` ```app ```` strings stay literal text with a warning instead of failing the block ([#22](https://github.com/ComicBit/bb-plugin-genui/pull/22)).
+- Inline `SourceView` instances defer mounting until first viewport intersection ([#25](https://github.com/ComicBit/bb-plugin-genui/pull/25), commit `6529337`).
+- Agent instruction sections no longer start with markdown `#` headings so Cursor ACP stops renaming every thread to "Inline UI Reference" ([#50](https://github.com/ComicBit/bb-plugin-genui/pull/50)).
 
 ## [0.3.2] - 2026-11-07
 
 ### Fixed
 - `check_ui` no longer approves local images the chat renderer cannot read. Image, Gallery, Compare, Hotspots and Entity now use the renderer's sandboxed image loader during preflight. Agent instructions explicitly require staging external screenshots in the workspace, thread storage or `/tmp`; file-access restrictions remain unchanged.
-### Added
-- **⌘-click to send.** ⌘-click (Ctrl-click off macOS) on a pick in a reply puts it in your message and sends the whole message at once, exactly as pressing Enter would: your text, the other picks waiting there and any attachments go with it. ⌘-click on a pick already in your message sends it rather than taking it back out. A plain click works as before, and the hint of a control that goes into your message says so on a second line. It works for every answer control: Buttons, Decision's options, FollowUps, a Plan's Approve, the replying rows of a List.
-
-- A ```` ```ui ```` or ```` ```app ```` block no longer dies on a backslash. Unknown escapes such as `\S` in a regex, `\U` or `\S` in a Windows path, or `\Delta` in LaTeX text used to fail the whole block with `error: unknown escape` ("This UI couldn't be rendered"); they now stay as literal text with a warning. Documented escapes (`\n`, `\t`, `\r`, `\\`, `\"`, `\'`, `` \` ``, `\$`, `\u{hex}`, `\uXXXX`) decode as before, and an escaped quote or backtick still swallows the closer exactly like JavaScript.
 
 ## [0.3.1] - 2026-10-22
 
