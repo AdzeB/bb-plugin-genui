@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A question stays open when BB, not you, adds a message after it. Subthread completion notices (`[bb system] @thread:… completed`), bb restart notices and messages from other agents (`[bb message from thread:…]`) enter the thread as user-role messages, so the choices above them were locked before you could answer. Only a message you send now closes them.
 - Gallery shows a picture you give it (a path or an https URL) whole, at its own shape, between 3:4 and 4:1. Before, every picture was cropped to a 4:3 box, so a wide screenshot showed only its middle third. Found photos (`query`) keep the 4:3 crop.
 - OptionCards shows each option's picture whole, at its own shape, and gives cards of wide pictures more room (up to 20rem). Before, every picture was cropped to 4:3, and the selection dot and the full-size button covered its corner. Both now sit in the title row, below the picture.
+- A top-to-bottom `Diagram` with subgraphs stays top to bottom. In a TB flowchart, Mermaid's dagre layout turns a subgraph that no edge leaves to left to right and puts such subgraphs side by side, so a diagram comparing two flows came out as one wide strip with text too small to read. Top-to-bottom flowcharts are now drawn with Mermaid's `flowchart.inheritDir`, so their subgraphs follow the flowchart's direction unless they set their own. Diagrams that bring their own front matter or init directive are unchanged.
 
 ## [0.3.2] - 2026-11-07
 
