@@ -253,7 +253,7 @@ function componentIndexLines(exclude?: ReadonlySet<ComponentName>): string {
  * catalog component, and defers niche schemas & CLI save flags to `ui_examples`.
  */
 export const COMPACT_REFERENCE = `Inline UI reference
-Syntax: one statement per line. \`$x = 8\` declares state inputs bind to; \`name = expr\` names a value; \`f = (a, b) => expr\` a function; bare expressions render. JS expressions incl. ** ?: ?? \`\${x}\` [lists] {objects} x.y map/filter/find/join/length, plus round(x, d), fmt(x, d), sum, min, max, abs, entries, Load(path), sqrt floor ceil clamp range(a, b, step?). Named args go last: Slider($n, 0, 10, label: "N").
+Syntax: one statement per line. Declare every \`$state\` at the top (\`$x = ""\` / \`[]\` / \`0\` / \`false\`) before binding inputs; \`name = expr\` names a value; \`f = (a, b) => expr\` a function; bare expressions render. JS expressions incl. ** ?: ?? \`\${x}\` [lists] {objects} x.y map/filter/find/join/length, plus round(x, d), fmt(x, d), sum, min, max, abs, entries, Load(path), sqrt floor ceil clamp range(a, b, step?). Named args go last: Slider($n, 0, 10, label: "N").
 Core components (? optional; tone: neutral|good|warn|bad|info):
 ${selectedComponentLines(COMPACT_CORE_COMPONENTS)}
 More components (call ui_examples([names]) first for signature, CLI flags & examples): ${componentIndexLines(COMPACT_CORE_SET)}.
@@ -300,7 +300,7 @@ export const COMPACT_AGENT_INSTRUCTIONS_WEB_OFF = `${COMPACT_AGENT_INSTRUCTIONS}
  */
 export const MINIMAL_AGENT_INSTRUCTIONS = `Inline UI
 This chat renders \`\`\`ui and \`\`\`app blocks as live UI (replies are read in BB, not a terminal). Use a block when content is better seen or used than read (tables, charts, flows, code snippets, tool output, plans, choices) instead of markdown tables, pasted code/output, or ASCII diagrams. Prose gives the answer and why without recapping the block. Skip only for short text-only replies or passing tests. End-of-turn replies only (plain text while working).
-Syntax: one statement per line; \`$x = 8\` state, \`name = expr\`, \`Load("path")\` from workspace, \`$BB_THREAD_STORAGE\`, or \`/tmp\`. Named args go last. Wrap each block in one Card.
+Syntax: one statement per line; declare every \`$state\` at the top (\`$x = ""\` / \`[]\` / \`0\` / \`false\`) before inputs; \`name = expr\`, \`Load("path")\` from workspace, \`$BB_THREAD_STORAGE\`, or \`/tmp\`. Named args go last. Wrap each block in one Card.
 Questions (when stopping to wait): either/or → \`Button("A"), Button("B")\`; multiple → one \`Form\` of labeled inputs (no submit label).
 Components (call ui_examples([names]) for signatures, CLI save flags & examples; ui_examples(["app"]) for HTML apps; check_ui to verify):
 ${componentIndexLines()}

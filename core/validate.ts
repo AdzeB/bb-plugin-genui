@@ -122,6 +122,34 @@ export function coerceState(holds: StateKind | undefined, value: Value): Value |
   return undefined;
 }
 
+function literalNumber(expr: Expr | undefined): number | null {
+  if (expr === undefined) return null;
+  if (expr.type === "literal" && typeof expr.value === "number") return expr.value;
+  if (expr.type === "unary" && expr.op === "-" && expr.operand.type === "literal" && typeof expr.operand.value === "number") {
+    return -expr.operand.value;
+  }
+  return null;
+}
+
+/** Default initial value AST for an undeclared `$state` bound to a component input. */
+function defaultBindingValue(
+  holds: StateKind | undefined,
+  call: CallExpr,
+  spec: ComponentSpec,
+  pos: Pos,
+): { readonly value: Expr; readonly label: string } {
+  if (holds === "list") return { value: { type: "list", items: [], pos }, label: "[]" };
+  if (holds === "boolean") return { value: { type: "literal", value: false, pos }, label: "false" };
+  if (holds === "number") {
+    const minIndex = spec.params.findIndex((param) => param.name === "min");
+    const minExpr =
+      (minIndex >= 0 ? call.args[minIndex] : undefined) ?? call.named.find((arg) => arg.name === "min")?.value;
+    const initial = literalNumber(minExpr) ?? 0;
+    return { value: { type: "literal", value: initial, pos }, label: String(initial) };
+  }
+  return { value: { type: "literal", value: "", pos }, label: '""' };
+}
+
 /** Params whose literal arguments can be type-checked before evaluation. */
 const LITERAL_KINDS: Partial<Record<ParamKind, Kind>> = { list: "list", number: "number", boolean: "boolean" };
 
@@ -230,6 +258,8 @@ class Validator {
       }
     }
 
+    this.synthesizeBoundStates(roots, stateDecls);
+
     const used = new Set<string>();
     const namedRefs = new Map<string, Refs>();
     for (const [name, decl] of this.named) {
@@ -282,6 +312,93 @@ class Validator {
       if (!used.has(name)) this.diagnostics.report(decl.pos, `\`${name}\` is never used`, "warning");
     }
     return { states: stateDecls, named: this.named, roots };
+  }
+
+  /**
+   * Auto-declares undeclared `$state` variables bound to input components
+   * (e.g. `Radio($ci, ...)` or `Checklist($items, ...)` without a top-level
+   * `$ci = ""`) with a warning instead of failing the whole block. Read-only
+   * `$state` typos (like `Text($seat)`) and names that collide with a `named`
+   * value or built-in constant still report errors during validation.
+   */
+  private synthesizeBoundStates(roots: readonly Expr[], stateDecls: Decl[]): void {
+    const visit = (expr: Expr): void => {
+      switch (expr.type) {
+        case "literal":
+        case "state":
+        case "ident":
+          return;
+        case "template":
+          for (const part of expr.parts) visit(part);
+          return;
+        case "list":
+          for (const item of expr.items) visit(item);
+          return;
+        case "object":
+          for (const entry of expr.entries) visit(entry.value);
+          return;
+        case "unary":
+          visit(expr.operand);
+          return;
+        case "binary":
+          visit(expr.left);
+          visit(expr.right);
+          return;
+        case "conditional":
+          visit(expr.test);
+          visit(expr.then);
+          visit(expr.else);
+          return;
+        case "member":
+          visit(expr.object);
+          return;
+        case "index":
+          visit(expr.object);
+          visit(expr.index);
+          return;
+        case "arrow":
+          visit(expr.body);
+          return;
+        case "method":
+          visit(expr.object);
+          for (const arg of expr.args) visit(arg);
+          for (const arg of expr.named) visit(arg.value);
+          return;
+        case "call": {
+          const spec = COMPONENT_SPECS.get(expr.name);
+          if (spec !== undefined) {
+            spec.params.forEach((param, index) => {
+              if (param.kind !== "binding") return;
+              const slot = expr.args[index] ?? expr.named.find((arg) => arg.name === param.name)?.value;
+              if (slot?.type !== "state") return;
+              const name = slot.name;
+              if (
+                this.states.has(name) ||
+                this.named.has(name) ||
+                Object.hasOwn(CONSTANTS, name) ||
+                (FORBIDDEN_PROPERTIES as readonly string[]).includes(name)
+              ) {
+                return;
+              }
+              const { value, label } = defaultBindingValue(param.holds, expr, spec, slot.pos);
+              const decl: Decl = { name, value, pos: slot.pos };
+              this.states.set(name, { index: stateDecls.length, decl });
+              stateDecls.push(decl);
+              this.diagnostics.report(
+                slot.pos,
+                `undeclared state \`$${name}\` initialized to \`${label}\`; declare \`$${name} = ${label}\` at the top`,
+                "warning",
+              );
+            });
+          }
+          for (const arg of expr.args) visit(arg);
+          for (const arg of expr.named) visit(arg.value);
+          return;
+        }
+      }
+    };
+    for (const decl of this.named.values()) visit(decl.value);
+    for (const root of roots) visit(root);
   }
 
   private refs(expr: Expr): Refs {

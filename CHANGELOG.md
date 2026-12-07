@@ -4,6 +4,12 @@ What changed in each version of the Generative UI plugin for BB. Update an insta
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.5] - 2026-12-07
+
+### Fixed
+- Undeclared `$state` variables bound to input components (such as `Radio($ci, ...)` or `Checklist($items, ...)` inside a `Form` without top-level `$ci = ""` declarations) are now auto-initialized with a sensible type-matched default (`""`, `[]`, `false`, `min`, or `0`) and a warning instead of failing the block with "This UI couldn't be rendered". Read-only state typos and named-value collisions still report errors.
+- Clarified the compact and minimal instruction syntax lines to declare `$state` variables at the top before binding inputs.
+
 ## [0.3.4] - 2026-12-07
 
 ### Changed

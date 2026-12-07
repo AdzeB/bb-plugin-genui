@@ -101,6 +101,53 @@ describe("binding checks", () => {
     expect(errors(`$picked = []\nChecklist(picked, ["a"])`)).toEqual(["`picked` is not defined. Did you mean `$picked`?"]);
   });
 
+  it("auto-declares undeclared $state bound to input components with a warning", () => {
+    const formSpec = `Card("Repo setup", [
+  Form([
+    Radio($ci, ["GitHub Actions", "Buildkite"], label: "CI"),
+    Choice($history, ["Squash", "Rebase"], label: "History"),
+    Checklist($targets, ["Web", "iOS"], label: "Targets"),
+    Toggle($dryRun, "Dry run"),
+    Slider($count, 5, 50, label: "Count"),
+    Slider($offset, min: -10, max: 10, label: "Offset"),
+    Rating($score, 5, label: "Score"),
+    Radio(value: $namedPick, options: ["A", "B"], label: "Named")
+  ]),
+  Metric("Total", $count * 10)
+])`;
+    const compiled = compile(formSpec);
+    expect(compiled.program).not.toBeNull();
+    expect(compiled.diagnostics.every((d) => d.severity === "warning")).toBe(true);
+    expect(compiled.diagnostics.map((d) => d.message)).toEqual([
+      'undeclared state `$ci` initialized to `""`; declare `$ci = ""` at the top',
+      'undeclared state `$history` initialized to `""`; declare `$history = ""` at the top',
+      "undeclared state `$targets` initialized to `[]`; declare `$targets = []` at the top",
+      "undeclared state `$dryRun` initialized to `false`; declare `$dryRun = false` at the top",
+      "undeclared state `$count` initialized to `5`; declare `$count = 5` at the top",
+      "undeclared state `$offset` initialized to `-10`; declare `$offset = -10` at the top",
+      "undeclared state `$score` initialized to `0`; declare `$score = 0` at the top",
+      'undeclared state `$namedPick` initialized to `""`; declare `$namedPick = ""` at the top',
+    ]);
+    const evaluated = render(formSpec);
+    expect(evaluated.messages).toEqual([]);
+    const cardChildren = evaluated.roots[0].props.children as readonly { props: Record<string, unknown> }[];
+    const formChildren = cardChildren[0].props.children as readonly { props: Record<string, unknown> }[];
+    expect(formChildren[0].props.value).toMatchObject({ name: "ci", value: "" });
+    expect(formChildren[1].props.value).toMatchObject({ name: "history", value: "" });
+    expect(formChildren[2].props.value).toMatchObject({ name: "targets", value: [] });
+    expect(formChildren[3].props.value).toMatchObject({ name: "dryRun", value: false });
+    expect(formChildren[4].props.value).toMatchObject({ name: "count", value: 5 });
+    expect(formChildren[5].props.value).toMatchObject({ name: "offset", value: -10 });
+    expect(formChildren[6].props.value).toMatchObject({ name: "score", value: 0 });
+    expect(formChildren[7].props.value).toMatchObject({ name: "namedPick", value: "" });
+    expect(cardChildren[1].props.value).toBe("50");
+  });
+
+  it("still errors when an undeclared $state collides with a named value or is read-only", () => {
+    expect(errors(`ci = "gh"\nRadio($ci, ["gh", "bk"])`)[0]).toContain("`ci` is a named value; write it without `$`");
+    expect(errors(`Text($missing)`)[0]).toContain("unknown state `$missing`");
+  });
+
   it("read losslessly convertible state and warn about it", () => {
     const checklist = compile(`$picked = "a"\nChecklist($picked, ["a", "b"])`);
     expect(checklist.diagnostics.map((d) => `${d.severity}: ${d.message}`)).toEqual([
