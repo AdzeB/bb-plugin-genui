@@ -17,6 +17,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Code, Snippet, Diff, the diffs in Changes, the file excerpts in Findings, StackTrace, Coverage, Acceptance and Provenance, and the Source panel under each block have a **Wrap lines** button, like BB's own file and diff viewers. Long lines scroll until it is turned on; the choice applies to every block at once and is remembered, like BB's diff panel.
 ### Added
 - "Keep unanswered actions available", off by default, keeps unanswered controls available at normal opacity after later messages. Recorded submissions still close their controls. With this option enabled, older composers must expose a submission callback or an observable submitting draft clear to confirm answers; unrelated messages are not treated as submission receipts.
+## [0.3.3] - 2026-12-07
+
+### Fixed
+- Agent instruction sections no longer start with markdown `#` headings. Cursor ACP was copying the first H1 (`Inline UI Reference`) into every new thread title; labels are plain text so session titles follow the user's task again.
 
 ## [0.3.2] - 2026-11-07
 
