@@ -29,6 +29,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 - **⌘-click to send.** ⌘-click (Ctrl-click off macOS) on a pick in a reply puts it in your message and sends the whole message at once, exactly as pressing Enter would: your text, the other picks waiting there and any attachments go with it. ⌘-click on a pick already in your message sends it rather than taking it back out. A plain click works as before, and the hint of a control that goes into your message says so on a second line. It works for every answer control: Buttons, Decision's options, FollowUps, a Plan's Approve, the replying rows of a List.
 
+- A ```` ```ui ```` or ```` ```app ```` block no longer dies on a backslash. Unknown escapes such as `\S` in a regex, `\U` or `\S` in a Windows path, or `\Delta` in LaTeX text used to fail the whole block with `error: unknown escape` ("This UI couldn't be rendered"); they now stay as literal text with a warning. Documented escapes (`\n`, `\t`, `\r`, `\\`, `\"`, `\'`, `` \` ``, `\$`, `\u{hex}`, `\uXXXX`) decode as before, and an escaped quote or backtick still swallows the closer exactly like JavaScript.
+
 ## [0.3.1] - 2026-10-22
 
 ### Fixed
