@@ -15,6 +15,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A top-to-bottom `Diagram` with subgraphs stays top to bottom. In a TB flowchart, Mermaid's dagre layout turns a subgraph that no edge leaves to left to right and puts such subgraphs side by side, so a diagram comparing two flows came out as one wide strip with text too small to read. Top-to-bottom flowcharts are now drawn with Mermaid's `flowchart.inheritDir`, so their subgraphs follow the flowchart's direction unless they set their own. Diagrams that bring their own front matter or init directive are unchanged.
 ### Added
 - Code, Snippet, Diff, the diffs in Changes, the file excerpts in Findings, StackTrace, Coverage, Acceptance and Provenance, and the Source panel under each block have a **Wrap lines** button, like BB's own file and diff viewers. Long lines scroll until it is turned on; the choice applies to every block at once and is remembered, like BB's diff panel.
+### Added
+- "Keep unanswered actions available", off by default, keeps unanswered controls available at normal opacity after later messages. Recorded submissions still close their controls. With this option enabled, older composers must expose a submission callback or an observable submitting draft clear to confirm answers; unrelated messages are not treated as submission receipts.
 
 ## [0.3.2] - 2026-11-07
 

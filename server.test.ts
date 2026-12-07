@@ -8,6 +8,7 @@ describe("the plugin's settings", () => {
     const host = createFakePluginHost({ pluginId: "genui" });
     await plugin(host.bb);
     expect(host.harness.registrations.settingsDescriptors).toMatchObject({
+      keepUnansweredActions: { type: "boolean", label: "Keep unanswered actions available", default: false },
       animations: { type: "boolean", label: "Animations", default: true },
       automaticInstructions: { type: "boolean", label: "Automatic UI instructions", default: true },
       webLookups: { type: "boolean", label: "Web lookups", default: true },
