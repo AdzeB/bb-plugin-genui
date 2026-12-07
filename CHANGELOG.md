@@ -4,6 +4,16 @@ What changed in each version of the Generative UI plugin for BB. Update an insta
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.4] - 2026-12-07
+
+### Changed
+- Replaced the boolean *Automatic UI instructions* toggle with a live **UI instructions mode** (`instructionMode`) select setting:
+  - `compact` *(default)* — cuts upfront session instructions by ~65% (~5.5 KB instead of ~15.8 KB) by keeping core component signatures inline while indexing niche components and deferring their schemas and CLI save flags to `ui_examples`.
+  - `minimal` — cuts upfront instructions by ~85% (~2 KB: rules, syntax summary, name index, and 2 examples) with on-demand signature lookup via `ui_examples`.
+  - `full` — original ~15.8 KB upfront reference + code-work guide.
+  - `off` — 0 automatic instructions; exposes the bundled `/ui` skill on demand.
+- Raised `ui_examples` batch limit from 6 to 12 components per call so agents can look up multiple unfamiliar components in a single round-trip.
+
 ## [0.3.3] - 2026-12-07
 
 Fork release bundling 12 upstream PRs (`#40`, `#42`, `#48`, `#36`, `#17`, `#43`, `#32`, `#45`, `#22`, `#25` commit `6529337`, `#37`, `#50`).

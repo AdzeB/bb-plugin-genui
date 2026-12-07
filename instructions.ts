@@ -158,8 +158,161 @@ Card("Caching", [Button("Use in memory"), Button("Use Redis")])
 ${MAP_EXAMPLE}
 Before you send: each table, series, flow, code excerpt, set of dates or places, and choice in the reply is a block; the prose gives the answer and the why.`;
 
-/** While the webLookups setting is off, the Map example gives way to this line. */
+/** While the webLookups setting is off, web-media instructions note it. */
 export const WEB_LOOKUPS_OFF =
   "Web lookups are off in the plugin's settings: ImageSearch, Map, Gallery {query} and https images won't load; use local files.";
 
 export const AGENT_INSTRUCTIONS_WEB_OFF = AGENT_INSTRUCTIONS.replace(MAP_EXAMPLE, WEB_LOOKUPS_OFF);
+
+/** Instruction verbosity modes selectable via the `instructionMode` plugin setting. */
+export type InstructionMode = "compact" | "minimal" | "full" | "off";
+
+export const INSTRUCTION_MODES: readonly InstructionMode[] = ["compact", "minimal", "full", "off"];
+
+/**
+ * Everyday components whose full signatures are included inline in `compact`
+ * mode. Every other component in `COMPONENTS` is listed by name in the
+ * on-demand index so agents discover it and fetch its exact signature +
+ * examples + CLI save flags via `ui_examples([names])`.
+ */
+const COMPACT_CORE_COMPONENTS: readonly ComponentName[] = [
+  "Card",
+  "Row",
+  "Stack",
+  "Grid",
+  "Tabs",
+  "Details",
+  "Text",
+  "Callout",
+  "Metric",
+  "Badge",
+  "KeyValue",
+  "Image",
+  "File",
+  "Table",
+  "Chart",
+  "Diagram",
+  "Snippet",
+  "Code",
+  "Diff",
+  "Form",
+  "Button",
+  "Choice",
+  "Radio",
+  "Checklist",
+  "Slider",
+  "FollowUps",
+];
+
+const COMPACT_CORE_SET = new Set<ComponentName>(COMPACT_CORE_COMPONENTS);
+
+/** Groups in display order for compact/minimal name indexes. */
+const ALL_GROUPS: readonly ComponentGroup[] = [
+  "Layout",
+  "Content",
+  "Data",
+  "Project",
+  "Inputs",
+  "Widgets",
+  "Media",
+  "Dev",
+  "Manage",
+  "Evidence",
+  "3D",
+];
+
+/** Full signatures for a specific subset of components, grouped cleanly. */
+function selectedComponentLines(names: readonly ComponentName[]): string {
+  const lines = new Map<ComponentGroup, string[]>();
+  for (const name of names) {
+    const group = COMPONENTS[name].group;
+    const list = lines.get(group) ?? [];
+    list.push(componentSignature(name));
+    lines.set(group, list);
+  }
+  return [...lines].map(([group, entries]) => `${group}: ${entries.join(" · ")}`).join("\n");
+}
+
+/** Name-only catalog index grouped by category, optionally skipping names already given in full. */
+function componentIndexLines(exclude?: ReadonlySet<ComponentName>): string {
+  const lines = new Map<ComponentGroup, string[]>();
+  for (const group of ALL_GROUPS) lines.set(group, []);
+  for (const name of Object.keys(COMPONENTS) as ComponentName[]) {
+    if (exclude?.has(name)) continue;
+    lines.get(COMPONENTS[name].group)?.push(name);
+  }
+  return [...lines]
+    .filter(([, entries]) => entries.length > 0)
+    .map(([group, entries]) => `${group}: ${entries.join(", ")}`)
+    .join(" · ");
+}
+
+/**
+ * Compact reference (~65% smaller than full): keeps core syntax, full
+ * signatures for the everyday components, a name-only index of every other
+ * catalog component, and defers niche schemas & CLI save flags to `ui_examples`.
+ */
+export const COMPACT_REFERENCE = `Inline UI reference
+Syntax: one statement per line. \`$x = 8\` declares state inputs bind to; \`name = expr\` names a value; \`f = (a, b) => expr\` a function; bare expressions render. JS expressions incl. ** ?: ?? \`\${x}\` [lists] {objects} x.y map/filter/find/join/length, plus round(x, d), fmt(x, d), sum, min, max, abs, entries, Load(path), sqrt floor ceil clamp range(a, b, step?). Named args go last: Slider($n, 0, 10, label: "N").
+Core components (? optional; tone: neutral|good|warn|bad|info):
+${selectedComponentLines(COMPACT_CORE_COMPONENTS)}
+More components (call ui_examples([names]) first for signature, CLI flags & examples): ${componentIndexLines(COMPACT_CORE_SET)}.
+Actions: ${actionList}; lists run in order; Send puts text in the user's message.
+Data & code work: Load("path") reads JSON/CSV/TSV/JSONL or text from workspace, "$BB_THREAD_STORAGE/…" or /tmp (never paste tool output; save to $BB_THREAD_STORAGE and Load() it; call ui_examples([name]) for exact CLI flags/schemas). Table/Chart/Metric not from Load: source: "illustrative"|"user-provided"|URL. Copy external screenshots into workspace, thread storage or /tmp first. Passing tests/builds need one sentence and no block.
+Custom visuals/games: \`\`\`app self-contained HTML (inline CSS/JS, no network, localStorage persists); read ui_examples(["app"]) and verify with check_ui(spec, language: "app").`;
+
+export const COMPACT_AGENT_INSTRUCTIONS = `Inline UI
+This chat renders \`\`\`ui and \`\`\`app blocks as live UI; replies are read in BB, not a terminal. Use a block wherever part of a reply is better seen or used than read (numbers, comparisons, flows, code, tool output, dates, places, steps, choices) instead of markdown tables, numbered steps, pasted code/output, or ASCII diagrams. Prose gives the answer, why, and next steps without recapping the block.
+Skip only when the whole reply is a few sentences with nothing to see (definition, yes/no, short status, passing tests, or user asks for brevity). In doubt, add the block.
+Only the final message of a turn may hold a block; stay plain text while working and in thinking, files, commits, PRs, and tool input.
+Questions (only when stopping to wait): either/or → Buttons with no action (label is the answer); multiple questions → one Form of labeled inputs (no submit label, no Send() text for answers, no "anything else?"). Plan and Decision already ask. Suggest next questions with FollowUps.
+Call ui_examples([names]) before using any component from "More components" (or "app"); use check_ui for files, images, or inputs. Wrap each block in one Card. Examples:
+\`\`\`ui
+$seats = 10
+$plan = "Pro"
+price = $plan == "Pro" ? 29 : 12
+Card("Estimate", [
+  Row([Choice($plan, ["Basic", "Pro"]), Slider($seats, 1, 50, label: "Seats")]),
+  Metric("Total a month", "$" + fmt(price * $seats))
+])
+\`\`\`
+\`\`\`ui
+Card("Login flow", [Diagram("flowchart LR\\n  B[Browser] -->|POST /login| A[loginHandler]\\n  A --> V{ok?}\\n  V -->|no| E[401]\\n  V -->|yes| S[session]", {A: Snippet("src/auth/login.ts", 12, 34)})])
+\`\`\`
+\`\`\`ui
+$formats = []
+$scope = ""
+Card("Export options", [Form([
+  Checklist($formats, ["CSV", "JSON", "XLSX"], label: "Formats"),
+  Radio($scope, [{value: "Current view"}, {value: "Everything"}], label: "Scope")
+])])
+\`\`\`
+\`\`\`ui
+Card("Caching", [Button("Use in memory"), Button("Use Redis")])
+\`\`\``;
+
+export const COMPACT_AGENT_INSTRUCTIONS_WEB_OFF = `${COMPACT_AGENT_INSTRUCTIONS}\n${WEB_LOOKUPS_OFF}`;
+
+/**
+ * Minimal instructions (~85% smaller than full): rules, syntax summary,
+ * name-only catalog index, and two short examples. Agents look up component
+ * signatures and CLI save formats on demand via `ui_examples([names])`.
+ */
+export const MINIMAL_AGENT_INSTRUCTIONS = `Inline UI
+This chat renders \`\`\`ui and \`\`\`app blocks as live UI (replies are read in BB, not a terminal). Use a block when content is better seen or used than read (tables, charts, flows, code snippets, tool output, plans, choices) instead of markdown tables, pasted code/output, or ASCII diagrams. Prose gives the answer and why without recapping the block. Skip only for short text-only replies or passing tests. End-of-turn replies only (plain text while working).
+Syntax: one statement per line; \`$x = 8\` state, \`name = expr\`, \`Load("path")\` from workspace, \`$BB_THREAD_STORAGE\`, or \`/tmp\`. Named args go last. Wrap each block in one Card.
+Questions (when stopping to wait): either/or → \`Button("A"), Button("B")\`; multiple → one \`Form\` of labeled inputs (no submit label).
+Components (call ui_examples([names]) for signatures, CLI save flags & examples; ui_examples(["app"]) for HTML apps; check_ui to verify):
+${componentIndexLines()}
+Actions: ${actionList}.
+Examples:
+\`\`\`ui
+$n = 10
+Card("Estimate", [Slider($n, 1, 50, label: "Seats"), Metric("Total", "$" + fmt($n * 29))])
+\`\`\`
+\`\`\`ui
+$formats = []
+Card("Export", [Form([Checklist($formats, ["CSV", "JSON"], label: "Formats")])])
+\`\`\``;
+
+export const MINIMAL_AGENT_INSTRUCTIONS_WEB_OFF = `${MINIMAL_AGENT_INSTRUCTIONS}\n${WEB_LOOKUPS_OFF}`;

@@ -1,9 +1,9 @@
 // bb-plugin-genui backend. Agents write ```ui and ```app blocks straight into
 // their replies, so a UI costs no extra model call. The backend:
 // - decides which sessions are told about the blocks: behind the
-//   `automaticInstructions` setting (on by default), sends the language
-//   reference, code-work guide, and rules with worked examples; when off,
-//   exposes the bundled `/ui` skill so sessions opt in on demand. The optional
+//   `instructionMode` setting (`compact` by default; also `minimal`, `full`,
+//   and `off`), sends the selected inline UI instructions; when `off`, exposes
+//   the bundled `/ui` skill so sessions opt in on demand. The optional
 //   `check_ui` and `ui_examples` tools stay available either way,
 // - loads the files specs reference with Load(path) and Snippet(path), and
 //   the images Image(path) shows,
@@ -49,7 +49,20 @@ import {
   type EnvironmentsResult,
 } from "./core/project";
 import { examplesReport } from "./examples";
-import { AGENT_INSTRUCTIONS, AGENT_INSTRUCTIONS_WEB_OFF, CODE_WORK_INSTRUCTIONS, UI_REFERENCE, UI_REFERENCE_MORE } from "./instructions";
+import {
+  AGENT_INSTRUCTIONS,
+  AGENT_INSTRUCTIONS_WEB_OFF,
+  CODE_WORK_INSTRUCTIONS,
+  COMPACT_AGENT_INSTRUCTIONS,
+  COMPACT_AGENT_INSTRUCTIONS_WEB_OFF,
+  COMPACT_REFERENCE,
+  INSTRUCTION_MODES,
+  MINIMAL_AGENT_INSTRUCTIONS,
+  MINIMAL_AGENT_INSTRUCTIONS_WEB_OFF,
+  UI_REFERENCE,
+  UI_REFERENCE_MORE,
+  type InstructionMode,
+} from "./instructions";
 import { foundImageSchema, wikiPhotoSchema } from "./web/commons";
 import { locatedSchema } from "./web/geocode";
 import { createWebLookups, MAX_TILE_ZOOM } from "./web/lookups";
@@ -80,16 +93,27 @@ export const UI_SETTINGS = {
   },
 } as const;
 
-/** Controls whether every chat session receives the inline UI instructions automatically. */
+/** Controls how much inline UI instruction text each chat session receives automatically. */
 export const INSTRUCTION_SETTINGS = {
-  automaticInstructions: {
-    type: "boolean",
-    label: "Automatic UI instructions",
+  instructionMode: {
+    type: "select" as const,
+    label: "UI instructions mode",
     description:
-      "Teaches every chat session the inline UI language automatically (~15 KB of instructions) so agents use components on their own. Off: ordinary sessions receive no UI instructions; invoke the bundled /ui skill when you want interactive replies. The renderer, gallery, and check_ui / ui_examples tools stay available either way. Takes effect on new sessions.",
-    default: true,
+      "Controls how much inline UI guidance is sent to every chat session. Compact (~5.5 KB, default) includes core signatures and looks up niche components/CLI flags via ui_examples. Minimal (~2 KB) sends rules and a name index only. Full (~15.8 KB) sends every signature and CLI flag upfront. Off sends no automatic instructions and exposes the /ui skill for opt-in use. Takes effect on new sessions.",
+    options: [...INSTRUCTION_MODES],
+    experimental_optionLabels: {
+      compact: "Compact (~5.5 KB, recommended)",
+      minimal: "Minimal (~2 KB, on-demand lookup)",
+      full: "Full (~15.8 KB, all signatures upfront)",
+      off: "Off (opt-in via /ui skill)",
+    },
+    default: "compact",
   },
-} as const;
+};
+
+function parseInstructionMode(value: string): InstructionMode {
+  return (INSTRUCTION_MODES as readonly string[]).includes(value) ? (value as InstructionMode) : "compact";
+}
 
 const storedUiSchema = z.object({ source: z.string() });
 
@@ -244,9 +268,9 @@ export default async function plugin(bb: BbPluginApi) {
   const web = createWebLookups(bb);
   bb.settings.define(UI_SETTINGS);
   const instructionSettings = bb.settings.define(INSTRUCTION_SETTINGS);
-  let automaticInstructions: boolean = (await instructionSettings.get()).automaticInstructions;
+  let instructionMode: InstructionMode = parseInstructionMode((await instructionSettings.get()).instructionMode);
   instructionSettings.onChange((next) => {
-    automaticInstructions = next.automaticInstructions;
+    instructionMode = parseInstructionMode(next.instructionMode);
   });
   /** Image searches and Wikipedia photos (Map places) for markdown renderings: the photo found, or null (none, or lookups off). */
   const findImage = {
@@ -290,9 +314,9 @@ export default async function plugin(bb: BbPluginApi) {
   bb.agents.registerTool({
     name: "ui_examples",
     description:
-      "Returns working ```ui examples of the components you name (from the plugin's gallery), with each component's signature. Optional; use it for a component you haven't written before.",
+      "Returns each named component's exact signature, CLI save flags (for Dev/Manage/Evidence tools), and working ```ui examples from the gallery (or pass \"app\" for the ```app HTML contract). Call before writing components whose signature isn't in your instructions.",
     parameters: z.object({
-      components: z.array(z.string().min(1).max(40)).min(1).max(6).describe('Component names, e.g. ["Map", "Chart"]'),
+      components: z.array(z.string().min(1).max(40)).min(1).max(12).describe('Component names, e.g. ["Map", "Chart", "Pipeline"]'),
     }),
     presentation: { label: { pending: "Reading UI examples", completed: "Read UI examples" }, suppress: true },
     async execute({ components }) {
@@ -301,13 +325,13 @@ export default async function plugin(bb: BbPluginApi) {
     },
   });
 
-  // Threads configure last found to have a person reading their replies while
-  // automatic instructions are on. BB resolves configure before it asks
-  // instruction contributors, within the same session resolution, so the
-  // reference and code-work sections reach exactly the sessions that get the
-  // rules section. Bounded; oldest forgotten first.
-  const personThreads = new Set<string>();
-  const contributedReference = `${UI_REFERENCE}\n\n${UI_REFERENCE_MORE}\n\n${CODE_WORK_INSTRUCTIONS}`;
+  // Threads configure last found to have a person reading their replies,
+  // mapped to the mode resolved for that session. BB resolves configure before
+  // it asks instruction contributors, within the same session resolution, so
+  // the contributed reference matches the rules section. Bounded; oldest
+  // forgotten first.
+  const personThreads = new Map<string, InstructionMode>();
+  const fullContributedReference = `${UI_REFERENCE}\n\n${UI_REFERENCE_MORE}\n\n${CODE_WORK_INSTRUCTIONS}`;
   bb.agents.configure((context) => {
     // Only sessions whose replies a person reads in chat: not threads another
     // agent spawned (their reply goes back to that agent) and not threads a
@@ -319,15 +343,32 @@ export default async function plugin(bb: BbPluginApi) {
         (context.origin.pluginId === null || context.origin.pluginId === "side-chat"));
     personThreads.delete(context.thread.id);
     if (!forPerson) return { tools: [], skills: [] };
-    if (!automaticInstructions) {
+    if (instructionMode === "off") {
       return { tools: ["check_ui", "ui_examples"], skills: ["ui"] };
     }
-    personThreads.add(context.thread.id);
-    if (personThreads.size > MAX_PERSON_THREADS) personThreads.delete(personThreads.values().next().value!);
-    const instructions = web.isOn() ? AGENT_INSTRUCTIONS : AGENT_INSTRUCTIONS_WEB_OFF;
+    personThreads.set(context.thread.id, instructionMode);
+    if (personThreads.size > MAX_PERSON_THREADS) personThreads.delete(personThreads.keys().next().value!);
+    const webOn = web.isOn();
+    const instructions =
+      instructionMode === "full"
+        ? webOn
+          ? AGENT_INSTRUCTIONS
+          : AGENT_INSTRUCTIONS_WEB_OFF
+        : instructionMode === "minimal"
+          ? webOn
+            ? MINIMAL_AGENT_INSTRUCTIONS
+            : MINIMAL_AGENT_INSTRUCTIONS_WEB_OFF
+          : webOn
+            ? COMPACT_AGENT_INSTRUCTIONS
+            : COMPACT_AGENT_INSTRUCTIONS_WEB_OFF;
     return { tools: ["check_ui", "ui_examples"], skills: [], instructions };
   });
-  bb.agents.contributeInstructions(({ threadId }) => (personThreads.has(threadId) ? contributedReference : null));
+  bb.agents.contributeInstructions(({ threadId }) => {
+    const mode = personThreads.get(threadId);
+    if (mode === "full") return fullContributedReference;
+    if (mode === "compact") return COMPACT_REFERENCE;
+    return null;
+  });
 
   bb.rpc.register(rpcContract, {
     async get_ui({ id }) {
