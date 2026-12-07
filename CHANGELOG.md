@@ -10,6 +10,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - PullRequest() and the pull request column of Environments() work again on BB 0.49. BB moved pull request status out of its SDK (`environments.pullRequest`) into the built-in GitHub PR Status plugin, so both showed "t.environments.pullRequest is not a function"; they now read it from that plugin's `pullRequests` RPC, and still use the old SDK call on a BB that has it. A workspace that isn't a git repository now shows no pull request instead of that error ([#39](https://github.com/ComicBit/bb-plugin-genui/issues/39)).
 - Environments() reads the pull requests of the rows it shows together, in one call, and a pull request with a field genui can't show says which field instead of breaking the row.
 - A question stays open when BB, not you, adds a message after it. Subthread completion notices (`[bb system] @thread:… completed`), bb restart notices and messages from other agents (`[bb message from thread:…]`) enter the thread as user-role messages, so the choices above them were locked before you could answer. Only a message you send now closes them.
+- Gallery shows a picture you give it (a path or an https URL) whole, at its own shape, between 3:4 and 4:1. Before, every picture was cropped to a 4:3 box, so a wide screenshot showed only its middle third. Found photos (`query`) keep the 4:3 crop.
+- OptionCards shows each option's picture whole, at its own shape, and gives cards of wide pictures more room (up to 20rem). Before, every picture was cropped to 4:3, and the selection dot and the full-size button covered its corner. Both now sit in the title row, below the picture.
 
 ## [0.3.2] - 2026-11-07
 
