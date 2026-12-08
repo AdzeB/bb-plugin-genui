@@ -4,6 +4,12 @@ What changed in each version of the Generative UI plugin for BB. Update an insta
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.6] - 2026-12-08
+
+### Fixed
+- Standalone question inputs written without `Form([...])` (such as `Card("Staging", [Radio($choice, [...], label: "...")])`) now automatically stage their selected answer into the composer and show "In your message" whenever no other expression in the block reads their `$state` (leaving calculators, filters, explicit `Form`s, and `Button`/`Send` cards untouched).
+- Clarified the compact and minimal instruction rules so agents wrap even a single `Radio`, `Choice`, `Checklist`, `Select`, `OptionCards`, or `Input` question inside `Form([...])`.
+
 ## [0.3.5] - 2026-12-07
 
 ### Fixed

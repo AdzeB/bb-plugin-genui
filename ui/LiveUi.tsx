@@ -19,6 +19,7 @@ import {
   type SourceLanguage,
 } from "./FrameFooter";
 import { RenderNodes } from "./render";
+import { withImplicitForm } from "./implicitForm";
 import { useReservedHeight } from "./reservedHeight";
 import { useKeepUnansweredActions, AnswersContext, UiRuntimeContext, type Answers, type UiRuntime } from "./runtime";
 import { openableLink } from "./components/action-logic";
@@ -212,8 +213,9 @@ export function LiveUi({
   const answers = useBlockAnswerTarget(target, stateKey, superseded === true, place);
 
   const { roots, diagnostics } = useMemo(() => evaluate(program, state, data), [program, state, data]);
+  const displayRoots = useMemo(() => withImplicitForm(program, roots), [program, roots]);
   // Memoized elements let React skip the tree when only a parent re-renders.
-  const tree = useMemo(() => <RenderNodes nodes={roots} isolate />, [roots]);
+  const tree = useMemo(() => <RenderNodes nodes={displayRoots} isolate />, [displayRoots]);
   // Built only when the user copies: the block as it reads now, with the photos
   // its searches already found on this page (Project components, which need
   // BB's answer, name themselves instead).

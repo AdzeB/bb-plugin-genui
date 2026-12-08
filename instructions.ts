@@ -265,7 +265,7 @@ export const COMPACT_AGENT_INSTRUCTIONS = `Inline UI
 This chat renders \`\`\`ui and \`\`\`app blocks as live UI; replies are read in BB, not a terminal. Use a block wherever part of a reply is better seen or used than read (numbers, comparisons, flows, code, tool output, dates, places, steps, choices) instead of markdown tables, numbered steps, pasted code/output, or ASCII diagrams. Prose gives the answer, why, and next steps without recapping the block.
 Skip only when the whole reply is a few sentences with nothing to see (definition, yes/no, short status, passing tests, or user asks for brevity). In doubt, add the block.
 Only the final message of a turn may hold a block; stay plain text while working and in thinking, files, commits, PRs, and tool input.
-Questions (only when stopping to wait): either/or → Buttons with no action (label is the answer); multiple questions → one Form of labeled inputs (no submit label, no Send() text for answers, no "anything else?"). Plan and Decision already ask. Suggest next questions with FollowUps.
+Questions (only when stopping to wait): either/or → Buttons with no action (label is the answer); any Radio, Choice, Checklist, Select, OptionCards, or Input question (even one) goes inside Form([...]) so picks stage into the message (no submit label, no Send() text for answers, no "anything else?"). Plan and Decision already ask. Suggest next questions with FollowUps.
 Call ui_examples([names]) before using any component from "More components" (or "app"); use check_ui for files, images, or inputs. Wrap each block in one Card. Examples:
 \`\`\`ui
 $seats = 10
@@ -301,7 +301,7 @@ export const COMPACT_AGENT_INSTRUCTIONS_WEB_OFF = `${COMPACT_AGENT_INSTRUCTIONS}
 export const MINIMAL_AGENT_INSTRUCTIONS = `Inline UI
 This chat renders \`\`\`ui and \`\`\`app blocks as live UI (replies are read in BB, not a terminal). Use a block when content is better seen or used than read (tables, charts, flows, code snippets, tool output, plans, choices) instead of markdown tables, pasted code/output, or ASCII diagrams. Prose gives the answer and why without recapping the block. Skip only for short text-only replies or passing tests. End-of-turn replies only (plain text while working).
 Syntax: one statement per line; declare every \`$state\` at the top (\`$x = ""\` / \`[]\` / \`0\` / \`false\`) before inputs; \`name = expr\`, \`Load("path")\` from workspace, \`$BB_THREAD_STORAGE\`, or \`/tmp\`. Named args go last. Wrap each block in one Card.
-Questions (when stopping to wait): either/or → \`Button("A"), Button("B")\`; multiple → one \`Form\` of labeled inputs (no submit label).
+Questions (when stopping to wait): either/or → \`Button("A"), Button("B")\`; any input question (Radio/Choice/Checklist/Select/Input, even one) goes inside \`Form([...])\` (no submit label).
 Components (call ui_examples([names]) for signatures, CLI save flags & examples; ui_examples(["app"]) for HTML apps; check_ui to verify):
 ${componentIndexLines()}
 Actions: ${actionList}.

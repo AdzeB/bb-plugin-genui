@@ -583,3 +583,42 @@ describe("a pick made with ⌘ held (Ctrl off macOS)", () => {
     expect(fake.composer.draft.text).toBe("Pro");
   });
 });
+
+describe("standalone question inputs without Form", () => {
+  it("stages answers into the composer when an unwrapped Radio has no other reader", () => {
+    cleanup();
+    const threadId = `thr_${thread}`;
+    const message = { id: `${threadId}:assistant:9`, threadId, turnId: "turn", projectId: "project" };
+    const code = `Card("Staging", [
+  Radio($staging, [
+    {value: "Prepare steps 1–2 now, merge after my OK (Recommended)", detail: "Nothing reaches staging yet."},
+    {value: "Do steps 1–4 now", detail: "Deploy staging."},
+    {value: "Keep holding with launch"}
+  ], label: "When should the redesign go to staging?")
+])`;
+    const { container } = render(<SlotFence language="ui" status="closed" code={code} index={0} message={message} Original={() => <pre />} />);
+    fireEvent.click(within(container).getByRole("radio", { name: /Do steps 1–4 now/ }));
+    expect(fake.composer.draft.text).toBe("When should the redesign go to staging? Do steps 1–4 now");
+    expect(within(container).getByText("In your message")).toBeTruthy();
+
+    act(() => fake.send());
+    expect(within(container).getByText("Sent")).toBeTruthy();
+  });
+
+  it("does not stage calculator inputs whose state is read by the UI", () => {
+    cleanup();
+    const threadId = `thr_${thread}`;
+    const message = { id: `${threadId}:assistant:10`, threadId, turnId: "turn", projectId: "project" };
+    const code = `$plan = "Basic"
+price = $plan == "Pro" ? 29 : 12
+Card("Estimate", [
+  Choice($plan, ["Basic", "Pro"], label: "Plan"),
+  Metric("Total", "$" + fmt(price))
+])`;
+    const { container } = render(<SlotFence language="ui" status="closed" code={code} index={0} message={message} Original={() => <pre />} />);
+    fireEvent.click(within(container).getByRole("radio", { name: "Pro" }));
+    expect(fake.composer.draft.text).toBe("");
+    expect(within(container).queryByText("In your message")).toBeNull();
+    expect(within(container).getByText("$29")).toBeTruthy();
+  });
+});
